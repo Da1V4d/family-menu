@@ -223,6 +223,19 @@ export function migrateData(existing: AppData): AppData {
     }
   })
 
+  // 图片映射表：菜谱名 -> 图片路径
+  const imageMap: Record<string, string> = {}
+  seed.recipes.forEach((r) => {
+    if (r.image) imageMap[r.name] = r.image
+  })
+
+  // 为已有菜谱补充图片路径（如果本地数据缺少图片）
+  next.recipes.forEach((recipe) => {
+    if (!recipe.image && imageMap[recipe.name]) {
+      recipe.image = imageMap[recipe.name]
+    }
+  })
+
   // 合并菜谱：已有的按 name 跳过，缺少的按 seed 新增（ingredientId 需指向现有食材）
   seed.recipes.forEach((seedRecipe) => {
     if (next.recipes.some((r) => r.name === seedRecipe.name)) return
