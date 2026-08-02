@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../store'
-import { DISH_EMOJIS, MEALS } from '../config'
+import { MEALS } from '../config'
 import { uid, recipeAvailability } from '../lib/data'
 import type { IngredientItem, Recipe, RecipeForm, RecipeAvailability } from '../types'
 import Modal from '../components/Modal'
+import RecipeImage from '../components/RecipeImage'
+import { Plus, Search, BookOpen } from 'lucide-react'
 
-const EMPTY_FORM: RecipeForm = { id: '', name: '', icon: '🍳', image: '', meal: ['lunch', 'dinner'], main: [], aux: [], steps: '' }
+const EMPTY_FORM: RecipeForm = { id: '', name: '', icon: '', image: '', meal: ['lunch', 'dinner'], main: [], aux: [], steps: '' }
 
 interface RecipeWithAvailability extends Recipe {
   avail: RecipeAvailability
@@ -36,7 +38,7 @@ export default function Recipes() {
       const recipe: Recipe = {
         id: form.id || uid('r'),
         name: form.name,
-        icon: form.icon,
+        icon: '',
         image: form.image,
         meal: form.meal,
         main: form.main.map(ensureIngredient),
@@ -61,51 +63,62 @@ export default function Recipes() {
   }
 
   return (
-    <div className="px-5 pt-5 pb-24">
+    <div className="pb-24">
       {/* 标题 */}
-      <div className="mb-5 animate-fadeUp">
+      <div className="px-5 pt-6 pb-4">
         <h1 className="text-[28px] font-bold text-gray-900 tracking-tight">菜谱</h1>
       </div>
 
       {/* 搜索 */}
-      <input
-        className="input mb-5 animate-fadeUp"
-        style={{ animationDelay: '50ms' }}
-        placeholder="🔍 搜索菜谱"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+      <div className="px-5 mb-4">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--apple-tertiary)]" />
+          <input
+            className="input pl-11 animate-fadeUp"
+            placeholder="搜索菜谱"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
 
       {/* 添加按钮 */}
-      <button
-        className="btn-primary w-full mb-6 animate-fadeUp"
-        style={{ animationDelay: '100ms' }}
-        onClick={() => setEditing({ ...EMPTY_FORM })}
-      >
-        + 新菜谱
-      </button>
+      <div className="px-5 mb-5">
+        <button
+          className="btn-primary w-full animate-fadeUp"
+          style={{ animationDelay: '50ms' }}
+          onClick={() => setEditing({ ...EMPTY_FORM })}
+        >
+          <span className="flex items-center justify-center gap-2">
+            <Plus className="w-5 h-5" />
+            新菜谱
+          </span>
+        </button>
+      </div>
 
       {/* 空状态 */}
       {list.length === 0 && (
         <div className="text-center py-20 animate-fadeUp">
-          <p className="text-5xl mb-3">📖</p>
-          <p className="text-[var(--apple-secondary)]">还没有菜谱</p>
-          <p className="text-xs text-[var(--apple-tertiary)] mt-1">先添加一道拿手菜吧~</p>
+          <div className="w-16 h-16 rounded-full bg-orange-50 flex items-center justify-center mx-auto mb-4">
+            <BookOpen className="w-8 h-8 text-orange-300" />
+          </div>
+          <p className="text-[var(--apple-secondary)] font-medium">还没有菜谱</p>
+          <p className="text-xs text-[var(--apple-tertiary)] mt-1">先添加一道拿手菜吧</p>
         </div>
       )}
 
       {/* 菜谱网格 */}
-      <div className="grid grid-cols-2 gap-3 stagger">
+      <div className="px-5 grid grid-cols-2 gap-3 stagger">
         {list.map((r, i) => (
           <button
             key={r.id}
             className="card overflow-hidden text-left active:scale-[0.97] transition-transform duration-200 animate-fadeUp"
-            style={{ animationDelay: `${(i + 1) * 50}ms` }}
+            style={{ animationDelay: `${(i + 1) * 40}ms` }}
             onClick={() =>
               setEditing({
                 id: r.id,
                 name: r.name,
-                icon: r.icon,
+                icon: '',
                 image: r.image,
                 meal: [...r.meal],
                 main: r.main.map((m) => ({ ...m })),
@@ -114,23 +127,31 @@ export default function Recipes() {
               })
             }
           >
-            {r.image ? (
-              <img src={r.image} alt={r.name} className="w-full h-24 object-cover" loading="lazy" />
-            ) : (
-              <div className="h-24 flex items-center justify-center text-5xl bg-gray-50">{r.icon}</div>
-            )}
-            <div className="p-3">
-              <p className="font-medium text-gray-900 truncate">{r.name}</p>
-              <p className="text-xs text-[var(--apple-secondary)] mt-0.5 truncate">
-                {r.main.map((m) => m.name).join('、') || '未设主料'}
-              </p>
-              <div className="mt-2">
+            <div className="relative aspect-[4/3]">
+              <RecipeImage
+                src={r.image}
+                name={r.name}
+                className="w-full h-full"
+              />
+              {/* 可点状态标签 */}
+              <div className="absolute top-2 left-2">
                 {r.avail.available ? (
-                  <span className="chip chip-green">✓ 可点</span>
+                  <span className="inline-block w-2.5 h-2.5 rounded-full bg-green-400 shadow-sm" />
                 ) : (
-                  <span className="chip chip-red">缺 {r.avail.missingMain.join('、')}</span>
+                  <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-400 shadow-sm" />
                 )}
               </div>
+            </div>
+            <div className="p-3">
+              <p className="font-medium text-gray-900 text-sm truncate">{r.name}</p>
+              <p className="text-[11px] text-[var(--apple-secondary)] mt-1 truncate">
+                {r.main.map((m) => m.name).join('、') || '未设主料'}
+              </p>
+              {!r.avail.available && (
+                <p className="text-[11px] text-[var(--apple-red)] mt-1 truncate">
+                  缺 {r.avail.missingMain.join('、')}
+                </p>
+              )}
             </div>
           </button>
         ))}
@@ -201,47 +222,37 @@ function EditModal({
   return (
     <Modal open title={form.id ? '编辑菜谱' : '新菜谱'} onClose={onClose}>
       <div className="space-y-5 animate-fadeUp">
-        {/* 图标与菜名 */}
-        <div className="flex gap-3 items-center">
-          <div className="text-5xl w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center flex-shrink-0">
-            {form.icon}
-          </div>
-          <input
-            className="input flex-1"
-            placeholder="菜名"
-            value={form.name}
-            onChange={(e) => set('name', e.target.value)}
+        {/* 图片预览 + 菜名 */}
+        <div className="flex gap-3 items-start">
+          <RecipeImage
+            src={form.image}
+            name={form.name || '新菜'}
+            className="w-20 h-20 rounded-2xl flex-shrink-0"
           />
-        </div>
-
-        {/* 图标选择 */}
-        <div className="flex flex-wrap gap-2">
-          {DISH_EMOJIS.map((e) => (
-            <button
-              key={e}
-              onClick={() => set('icon', e)}
-              className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all duration-200 ${
-                form.icon === e
-                  ? 'bg-blue-50 ring-2 ring-[var(--apple-blue)] scale-110'
-                  : 'bg-gray-50 active:bg-gray-100'
-              }`}
-            >
-              {e}
-            </button>
-          ))}
+          <div className="flex-1">
+            <input
+              className="input"
+              placeholder="菜名"
+              value={form.name}
+              onChange={(e) => set('name', e.target.value)}
+            />
+          </div>
         </div>
 
         {/* 图片 URL */}
         <div>
           <label className="text-sm text-[var(--apple-secondary)] mb-1.5 block">
-            网络图片 URL（可选）
+            图片路径
           </label>
           <input
-            className="input"
-            placeholder="https://…"
+            className="input !py-2 text-sm"
+            placeholder="/images/your-dish.jpg 或 https://…"
             value={form.image}
             onChange={(e) => set('image', e.target.value)}
           />
+          <p className="text-xs text-[var(--apple-tertiary)] mt-1.5">
+            建议将图片放入 public/images/ 目录
+          </p>
         </div>
 
         {/* 餐别 */}
@@ -258,7 +269,7 @@ function EditModal({
                     : 'bg-gray-100 text-gray-600 active:bg-gray-200'
                 }`}
               >
-                {m.icon} {m.name}
+                {m.name}
               </button>
             ))}
           </div>

@@ -4,6 +4,7 @@ import { CATEGORIES, UNITS } from '../config'
 import { uid } from '../lib/data'
 import type { Ingredient, IngredientForm } from '../types'
 import Modal from '../components/Modal'
+import { Search, Plus, Trash2, Minus, AlertTriangle } from 'lucide-react'
 
 const EMPTY: IngredientForm = { id: '', name: '', qty: 1, unit: '个', category: '蔬菜' }
 
@@ -63,43 +64,54 @@ export default function Ingredients() {
   }
 
   return (
-    <div className="px-5 pt-5 pb-24">
+    <div className="pb-24">
       {/* 标题 */}
-      <div className="mb-5 animate-fadeUp">
+      <div className="px-5 pt-6 pb-4">
         <h1 className="text-[28px] font-bold text-gray-900 tracking-tight">食材库存</h1>
       </div>
 
       {/* 搜索 */}
-      <input
-        className="input mb-5 animate-fadeUp"
-        style={{ animationDelay: '50ms' }}
-        placeholder="🔍 搜索食材"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+      <div className="px-5 mb-4">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--apple-tertiary)]" />
+          <input
+            className="input pl-11"
+            placeholder="搜索食材"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
 
-      {/* 添加按钮 - 苹果风格 */}
-      <button
-        className="btn-primary w-full mb-6 animate-fadeUp"
-        style={{ animationDelay: '100ms' }}
-        onClick={() => setEditing({ ...EMPTY })}
-      >
-        + 添加食材
-      </button>
+      {/* 添加按钮 */}
+      <div className="px-5 mb-5">
+        <button
+          className="btn-primary w-full animate-fadeUp"
+          style={{ animationDelay: '50ms' }}
+          onClick={() => setEditing({ ...EMPTY })}
+        >
+          <span className="flex items-center justify-center gap-2">
+            <Plus className="w-5 h-5" />
+            添加食材
+          </span>
+        </button>
+      </div>
 
       {/* 空状态 */}
       {grouped.length === 0 && (
         <div className="text-center py-20 animate-fadeUp">
-          <p className="text-5xl mb-3">🥗</p>
-          <p className="text-[var(--apple-secondary)]">没有食材</p>
+          <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4">
+            <Search className="w-8 h-8 text-green-300" />
+          </div>
+          <p className="text-[var(--apple-secondary)] font-medium">没有食材</p>
           <p className="text-xs text-[var(--apple-tertiary)] mt-1">点击上方按钮添加</p>
         </div>
       )}
 
       {/* 食材分组列表 */}
       {grouped.map(([cat, list], ci) => (
-        <div key={cat} className="mb-6 animate-fadeUp" style={{ animationDelay: `${(ci + 1) * 60}ms` }}>
-          <p className="section-title">
+        <div key={cat} className="px-5 mb-5 animate-fadeUp" style={{ animationDelay: `${(ci + 1) * 50}ms` }}>
+          <p className="section-title !px-0 mb-2">
             {cat} · {list.length}
           </p>
           <div className="card divide-y divide-gray-100">
@@ -110,35 +122,35 @@ export default function Ingredients() {
                 onClick={() => setEditing({ id: ing.id, name: ing.name, qty: ing.qty, unit: ing.unit, category: ing.category })}
               >
                 <div className="flex-1 min-w-0">
-                  <p className={`font-medium ${ing.qty <= 0 ? 'line-through text-gray-300' : 'text-gray-900'}`}>
+                  <p className={`font-medium text-sm ${ing.qty <= 0 ? 'line-through text-gray-300' : 'text-gray-900'}`}>
                     {ing.name}
                   </p>
                   {ing.qty <= 0 && <span className="chip chip-red mt-1">缺货</span>}
                 </div>
 
                 {/* 数量调整 */}
-                <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   <button
-                    className="w-8 h-8 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-600 text-lg transition-colors"
+                    className="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-600 transition-colors"
                     onClick={() => changeQty(ing.id, -1)}
                   >
-                    −
+                    <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="w-16 text-center text-sm tabular-nums font-medium text-gray-900">
+                  <span className="w-14 text-center text-sm tabular-nums font-medium text-gray-900">
                     {ing.qty} {ing.unit}
                   </span>
                   <button
-                    className="w-8 h-8 rounded-full bg-blue-50 active:bg-blue-100 flex items-center justify-center text-[var(--apple-blue)] text-lg font-medium transition-colors"
+                    className="w-7 h-7 rounded-full bg-blue-50 active:bg-blue-100 flex items-center justify-center text-[var(--apple-blue)] transition-colors"
                     onClick={() => changeQty(ing.id, 1)}
                   >
-                    +
+                    <Plus className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    className="text-[var(--apple-tertiary)] active:text-[var(--apple-red)] p-1 transition-colors"
+                    className="text-[var(--apple-tertiary)] active:text-[var(--apple-red)] p-1.5 transition-colors"
                     onClick={() => setDeleting(ing)}
                     aria-label="删除"
                   >
-                    🗑️
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -158,11 +170,14 @@ export default function Ingredients() {
               确定删除「<span className="font-semibold text-gray-900">{deleting.name}</span>」吗？
             </p>
             {usedByRecipes(deleting.id).length > 0 && (
-              <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-4">
-                <p className="text-sm text-amber-700">
-                  ⚠️ 这些菜谱用到了它：{usedByRecipes(deleting.id).join('、')}
-                </p>
-                <p className="text-xs text-amber-600 mt-1">删除后对应菜谱会显示缺料</p>
+              <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-4 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-sm text-amber-700">
+                    这些菜谱用到了它：{usedByRecipes(deleting.id).join('、')}
+                  </p>
+                  <p className="text-xs text-amber-600 mt-1">删除后对应菜谱会显示缺料</p>
+                </div>
               </div>
             )}
             <div className="flex gap-3">

@@ -1,17 +1,18 @@
 import { NavLink } from 'react-router-dom'
+import { UtensilsCrossed, Leaf, BookOpen, User } from 'lucide-react'
 
 interface Tab {
   to: string
-  icon: string
   label: string
+  Icon: React.ComponentType<{ className?: string }>
   end?: boolean
 }
 
 const TABS: Tab[] = [
-  { to: '/', icon: '🍽️', label: '点餐', end: true },
-  { to: '/ingredients', icon: '🥬', label: '食材' },
-  { to: '/recipes', icon: '📖', label: '菜谱' },
-  { to: '/settings', icon: '⚙️', label: '我的' },
+  { to: '/', label: '点餐', Icon: UtensilsCrossed, end: true },
+  { to: '/ingredients', label: '食材', Icon: Leaf },
+  { to: '/recipes', label: '菜谱', Icon: BookOpen },
+  { to: '/settings', label: '我的', Icon: User },
 ]
 
 export default function BottomNav() {
@@ -35,9 +36,7 @@ export default function BottomNav() {
           >
             {({ isActive }) => (
               <div className="flex flex-col items-center gap-0.5">
-                <span className={`text-[22px] transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
-                  {t.icon}
-                </span>
+                <t.Icon className={`w-[22px] h-[22px] transition-transform duration-200 ${isActive ? 'scale-110' : ''}`} />
                 <span
                   className={`text-[10px] font-medium transition-all duration-200 ${
                     isActive ? 'opacity-100' : 'opacity-60'
