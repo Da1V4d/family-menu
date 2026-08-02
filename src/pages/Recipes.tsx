@@ -328,15 +328,15 @@ function IngredientPicker({
   ingredients: { id: string; name: string }[]
   onChange: (items: IngredientItem[]) => void
 }) {
-  const [name, setName] = useState('')
+  const [selected, setSelected] = useState('')
   const [qty, setQty] = useState(1)
 
   const add = () => {
-    const n = name.trim()
+    const n = selected.trim()
     if (!n || items.some((i) => i.name === n)) return
     const ing = ingredients.find((i) => i.name === n)
     onChange([...items, { ingredientId: ing?.id ?? null, name: n, qty: +qty || 1 }])
-    setName('')
+    setSelected('')
     setQty(1)
   }
 
@@ -375,19 +375,18 @@ function IngredientPicker({
         ))}
       </div>
       <div className="flex gap-2">
-        <input
+        <select
           className="input flex-1 !py-2 text-sm"
-          placeholder="食材名（可新输入）"
-          value={name}
-          list="ingredient-names"
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && add()}
-        />
-        <datalist id="ingredient-names">
+          value={selected}
+          onChange={(e) => setSelected(e.target.value)}
+        >
+          <option value="">选择食材…</option>
           {ingredients.map((i) => (
-            <option key={i.id} value={i.name} />
+            <option key={i.id} value={i.name}>
+              {i.name}
+            </option>
           ))}
-        </datalist>
+        </select>
         <input
           type="number"
           min="0"
@@ -396,7 +395,11 @@ function IngredientPicker({
           value={qty}
           onChange={(e) => setQty(Number(e.target.value))}
         />
-        <button className="btn-secondary !py-2 text-sm" onClick={add}>
+        <button
+          className="btn-secondary !py-2 text-sm"
+          disabled={!selected}
+          onClick={add}
+        >
           添加
         </button>
       </div>
