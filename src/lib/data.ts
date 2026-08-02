@@ -45,6 +45,7 @@ export function seedData(): AppData {
   const recipe = (
     name: string,
     _icon: string,
+    image: string,
     meal: string[],
     main: [string, number][],
     aux: [string, number][],
@@ -53,7 +54,7 @@ export function seedData(): AppData {
     id: uid('r'),
     name,
     icon: '',
-    image: '',
+    image,
     meal,
     main: main.map(
       ([n, q]): IngredientItem => ({ ingredientId: byName(n)?.id ?? null, name: n, qty: q }),
@@ -64,16 +65,16 @@ export function seedData(): AppData {
     steps,
   })
   const recipes: Recipe[] = [
-    recipe('番茄炒蛋', '', ['lunch', 'dinner'], [['番茄', 2], ['鸡蛋', 3]], [['小葱', 1]], '番茄切块，鸡蛋炒熟盛出，番茄炒出沙后回锅拌匀。'),
-    recipe('青椒土豆丝', '', ['lunch', 'dinner'], [['土豆', 2], ['青椒', 1]], [], '土豆切丝泡水去淀粉，大火快炒。'),
-    recipe('红烧鸡腿', '', ['dinner'], [['鸡腿', 2]], [['小葱', 1]], '鸡腿焯水，加生抽老抽冰糖炖煮 20 分钟。'),
-    recipe('青椒炒肉', '', ['lunch', 'dinner'], [['青椒', 1], ['猪肉', 200]], [], '肉片先腌后炒，青椒断生即可。'),
-    recipe('蛋炒饭', '', ['lunch'], [['鸡蛋', 2], ['大米', 1]], [['小葱', 1]], '隔夜饭最佳，先炒蛋再下饭。'),
-    recipe('洋葱炒蛋', '', ['lunch', 'dinner'], [['洋葱', 1], ['鸡蛋', 3]], [], '洋葱切丝炒软，倒入蛋液快速翻炒至凝固。'),
-    recipe('洋葱炒肉片', '', ['lunch', 'dinner'], [['洋葱', 1], ['五花肉片', 1]], [], '五花肉片煸出油脂，下洋葱丝翻炒断生。'),
-    recipe('醋溜小白菜', '', ['lunch', 'dinner'], [['小白菜', 1]], [], '小白菜洗净切段，大火快炒加醋生抽，爽脆可口。'),
-    recipe('小白菜炒蛋', '', ['lunch', 'dinner'], [['小白菜', 1], ['鸡蛋', 2]], [], '先炒蛋盛出，再炒小白菜至断生后回锅拌匀。'),
-    recipe('五花肉炒小白菜', '', ['dinner'], [['五花肉片', 1], ['小白菜', 1]], [], '五花肉片煸至微焦，加蒜末炒香，下小白菜快炒。'),
+    recipe('番茄炒蛋', '', '/images/tomato-egg.jpg', ['lunch', 'dinner'], [['番茄', 2], ['鸡蛋', 3]], [['小葱', 1]], '番茄切块，鸡蛋炒熟盛出，番茄炒出沙后回锅拌匀。'),
+    recipe('青椒土豆丝', '', '/images/green-pepper-potato.jpg', ['lunch', 'dinner'], [['土豆', 2], ['青椒', 1]], [], '土豆切丝泡水去淀粉，大火快炒。'),
+    recipe('红烧鸡腿', '', '/images/braised-chicken-leg.jpg', ['dinner'], [['鸡腿', 2]], [['小葱', 1]], '鸡腿焯水，加生抽老抽冰糖炖煮 20 分钟。'),
+    recipe('青椒炒肉', '', '/images/green-pepper-pork.jpg', ['lunch', 'dinner'], [['青椒', 1], ['猪肉', 200]], [], '肉片先腌后炒，青椒断生即可。'),
+    recipe('蛋炒饭', '', '/images/egg-fried-rice.jpg', ['lunch'], [['鸡蛋', 2], ['大米', 1]], [['小葱', 1]], '隔夜饭最佳，先炒蛋再下饭。'),
+    recipe('洋葱炒蛋', '', '/images/onion-egg.jpg', ['lunch', 'dinner'], [['洋葱', 1], ['鸡蛋', 3]], [], '洋葱切丝炒软，倒入蛋液快速翻炒至凝固。'),
+    recipe('洋葱炒肉片', '', '/images/onion-pork-slices.jpg', ['lunch', 'dinner'], [['洋葱', 1], ['五花肉片', 1]], [], '五花肉片煸出油脂，下洋葱丝翻炒断生。'),
+    recipe('醋溜小白菜', '', '/images/vinegary-cabbage.jpg', ['lunch', 'dinner'], [['小白菜', 1]], [], '小白菜洗净切段，大火快炒加醋生抽，爽脆可口。'),
+    recipe('小白菜炒蛋', '', '/images/bokchoy-egg.jpg', ['lunch', 'dinner'], [['小白菜', 1], ['鸡蛋', 2]], [], '先炒蛋盛出，再炒小白菜至断生后回锅拌匀。'),
+    recipe('五花肉炒小白菜', '', '/images/pork-bokchoy.jpg', ['dinner'], [['五花肉片', 1], ['小白菜', 1]], [], '五花肉片煸至微焦，加蒜末炒香，下小白菜快炒。'),
   ]
   return { ingredients, recipes, orders: [], version: 1, updatedAt: Date.now() }
 }
