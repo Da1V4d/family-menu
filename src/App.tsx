@@ -13,7 +13,7 @@ export default function App() {
   if (!user) return <Login />
 
   return (
-    <div className="mx-auto max-w-md min-h-screen flex flex-col">
+    <div className="mx-auto max-w-md min-h-screen flex flex-col bg-[var(--apple-bg)]">
       <main className="flex-1 pb-20">
         <Routes>
           <Route path="/" element={<Order />} />

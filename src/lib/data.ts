@@ -1,17 +1,34 @@
 import { APP } from '../config'
+import type {
+  AppData,
+  Ingredient,
+  IngredientItem,
+  Order,
+  Recipe,
+  RecipeAvailability,
+  RankedVote,
+} from '../types'
 
 /** 生成简单唯一 id */
-export const uid = (p = 'x') => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+export const uid = (prefix = 'x'): string =>
+  `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
-export const todayStr = () => {
+export const todayStr = (): string => {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 /** 初始种子数据 */
-export function seedData() {
-  const ing = (name, qty, unit, category) => ({ id: uid('i'), name, qty, unit, category, updatedAt: Date.now() })
-  const ingredients = [
+export function seedData(): AppData {
+  const ing = (name: string, qty: number, unit: string, category: string): Ingredient => ({
+    id: uid('i'),
+    name,
+    qty,
+    unit,
+    category,
+    updatedAt: Date.now(),
+  })
+  const ingredients: Ingredient[] = [
     ing('鸡蛋', 12, '个', '蛋奶'),
     ing('番茄', 4, '个', '蔬菜'),
     ing('土豆', 3, '个', '蔬菜'),
@@ -21,18 +38,29 @@ export function seedData() {
     ing('大米', 1, '袋', '主食'),
     ing('小葱', 1, '把', '蔬菜'),
   ]
-  const byName = (n) => ingredients.find((i) => i.name === n)
-  const recipe = (name, icon, meal, main, aux, steps = '') => ({
+  const byName = (n: string) => ingredients.find((i) => i.name === n)
+  const recipe = (
+    name: string,
+    icon: string,
+    meal: string[],
+    main: [string, number][],
+    aux: [string, number][],
+    steps = '',
+  ): Recipe => ({
     id: uid('r'),
     name,
     icon,
     image: '',
     meal,
-    main: main.map(([n, q]) => ({ ingredientId: byName(n)?.id, name: n, qty: q })),
-    aux: aux.map(([n, q]) => ({ ingredientId: byName(n)?.id, name: n, qty: q })),
+    main: main.map(
+      ([n, q]): IngredientItem => ({ ingredientId: byName(n)?.id ?? null, name: n, qty: q }),
+    ),
+    aux: aux.map(
+      ([n, q]): IngredientItem => ({ ingredientId: byName(n)?.id ?? null, name: n, qty: q }),
+    ),
     steps,
   })
-  const recipes = [
+  const recipes: Recipe[] = [
     recipe('番茄炒蛋', '🍅', ['lunch', 'dinner'], [['番茄', 2], ['鸡蛋', 3]], [['小葱', 1]], '番茄切块，鸡蛋炒熟盛出，番茄炒出沙后回锅拌匀。'),
     recipe('青椒土豆丝', '🥔', ['lunch', 'dinner'], [['土豆', 2], ['青椒', 1]], [], '土豆切丝泡水去淀粉，大火快炒。'),
     recipe('红烧鸡腿', '🍗', ['dinner'], [['鸡腿', 2]], [['小葱', 1]], '鸡腿焯水，加生抽老抽冰糖炖煮 20 分钟。'),
@@ -46,8 +74,8 @@ export function seedData() {
  * 宽松模式匹配：所有主料库存 > 0 即可点。
  * 返回 { available, missingMain, missingAux }
  */
-export function recipeAvailability(recipe, ingredients) {
-  const stock = (item) => {
+export function recipeAvailability(recipe: Recipe, ingredients: Ingredient[]): RecipeAvailability {
+  const stock = (item: IngredientItem): number => {
     const ing = ingredients.find((i) => i.id === item.ingredientId || i.name === item.name)
     return ing ? ing.qty : 0
   }
@@ -57,17 +85,32 @@ export function recipeAvailability(recipe, ingredients) {
 }
 
 /** 获取（或创建）某天某餐的订单 */
-export function ensureOrder(data, date, meal) {
+export function ensureOrder(data: AppData, date: string, meal: string): Order {
   let order = data.orders.find((o) => o.date === date && o.meal === meal)
   if (!order) {
-    order = { date, meal, votes: {}, confirmed: [], status: 'voting', deducted: false, createdAt: Date.now() }
+    order = {
+      date,
+      meal,
+      votes: {},
+      confirmed: [],
+      status: 'voting',
+      deducted: false,
+      deductLog: [],
+      createdAt: Date.now(),
+    }
     data.orders.push(order)
   }
   return order
 }
 
 /** 投/取消投一道菜。返回错误信息或 null */
-export function toggleVote(data, date, meal, username, recipeId) {
+export function toggleVote(
+  data: AppData,
+  date: string,
+  meal: string,
+  username: string,
+  recipeId: string,
+): string | null {
   const order = ensureOrder(data, date, meal)
   if (order.status !== 'voting') return '菜单已确认，不能改票啦'
   const mine = order.votes[username] || []
@@ -81,9 +124,9 @@ export function toggleVote(data, date, meal, username, recipeId) {
 }
 
 /** 票数统计：按票数倒序，同票按先投优先 */
-export function rankVotes(order) {
-  const score = {}
-  const firstAt = {}
+export function rankVotes(order: Order): RankedVote[] {
+  const score: Record<string, number> = {}
+  const firstAt: Record<string, number> = {}
   Object.values(order.votes).forEach((ids) => {
     ids.forEach((id, idx) => {
       score[id] = (score[id] || 0) + 1
@@ -91,12 +134,15 @@ export function rankVotes(order) {
     })
   })
   return Object.keys(score)
-    .map((id) => ({ recipeId: id, votes: score[id] }))
+    .map((id): RankedVote => ({ recipeId: id, votes: score[id] }))
     .sort((a, b) => b.votes - a.votes || firstAt[a.recipeId] - firstAt[b.recipeId])
 }
 
+type DataMutator = (data: AppData) => void
+type InternalOptions = { skipDeductLog?: boolean }
+
 /** 确认菜单：取票数前 N，按配料扣减库存 */
-export function confirmOrder(data, date, meal) {
+export function confirmOrder(data: AppData, date: string, meal: string, opts?: InternalOptions): string | null {
   const order = ensureOrder(data, date, meal)
   if (order.status !== 'voting') return '已确认过了'
   const ranked = rankVotes(order)
@@ -104,13 +150,15 @@ export function confirmOrder(data, date, meal) {
   order.confirmed = ranked.slice(0, APP.topNConfirm).map((r) => r.recipeId)
   order.status = 'confirmed'
   order.confirmedAt = Date.now()
-  order.deductLog = deductIngredients(data, order.confirmed)
-  order.deducted = true
+  if (!opts?.skipDeductLog) {
+    order.deductLog = deductIngredients(data, order.confirmed)
+    order.deducted = true
+  }
   return null
 }
 
 /** 取消确认：返还已扣食材 */
-export function reopenOrder(data, date, meal) {
+export function reopenOrder(data: AppData, date: string, meal: string): string | null {
   const order = data.orders.find((o) => o.date === date && o.meal === meal)
   if (!order || order.status !== 'confirmed') return '当前不是已确认状态'
   if (order.deducted) restoreIngredients(data, order.deductLog || [])
@@ -122,8 +170,8 @@ export function reopenOrder(data, date, meal) {
 }
 
 /** 按配料扣减库存，返回实际扣减记录（用于取消确认时精确返还） */
-function deductIngredients(data, recipeIds) {
-  const log = []
+function deductIngredients(data: AppData, recipeIds: string[]): AppData['orders'][number]['deductLog'] {
+  const log: AppData['orders'][number]['deductLog'] = []
   recipeIds.forEach((rid) => {
     const recipe = data.recipes.find((r) => r.id === rid)
     if (!recipe) return
@@ -140,7 +188,7 @@ function deductIngredients(data, recipeIds) {
 }
 
 /** 按扣减记录精确返还 */
-function restoreIngredients(data, deductLog) {
+function restoreIngredients(data: AppData, deductLog: AppData['orders'][number]['deductLog']): void {
   deductLog.forEach(({ ingredientId, qty }) => {
     const ing = data.ingredients.find((i) => i.id === ingredientId)
     if (ing) {
@@ -149,3 +197,6 @@ function restoreIngredients(data, deductLog) {
     }
   })
 }
+
+// 为方便 pages 模块调用，重新导出可能需要的辅助
+export type { DataMutator as _DataMutator }

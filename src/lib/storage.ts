@@ -1,44 +1,40 @@
 import { APP } from '../config'
-
-/**
- * 存储层：localStorage 为本地缓存与兜底，GitHub Gist 为云端同步。
- * - 未配置 Token 时仅本地可用（单设备）。
- * - 配置 Token 后首次保存自动创建私有 Gist，之后读写都走该 Gist。
- */
-
-// ---------- 设置（Token / GistId） ----------
-export function getSettings() {
-  try {
-    return JSON.parse(localStorage.getItem(APP.settingsKey)) || {}
-  } catch {
-    return {}
-  }
-}
-
-export function saveSettings(patch) {
-  const next = { ...getSettings(), ...patch }
-  localStorage.setItem(APP.settingsKey, JSON.stringify(next))
-  return next
-}
+import type { AppData, Settings } from '../types'
 
 // ---------- 本地缓存 ----------
-export function loadLocal() {
+export function loadLocal(): AppData | null {
   try {
     const raw = localStorage.getItem(APP.dataKey)
-    return raw ? JSON.parse(raw) : null
+    return raw ? (JSON.parse(raw) as AppData) : null
   } catch {
     return null
   }
 }
 
-export function saveLocal(data) {
+export function saveLocal(data: AppData): void {
   localStorage.setItem(APP.dataKey, JSON.stringify(data))
+}
+
+// ---------- 设置 ----------
+export function getSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(APP.settingsKey)
+    return raw ? (JSON.parse(raw) as Settings) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function saveSettings(patch: Partial<Settings>): Settings {
+  const next: Settings = { ...getSettings(), ...patch }
+  localStorage.setItem(APP.settingsKey, JSON.stringify(next))
+  return next
 }
 
 // ---------- Gist API ----------
 const API = 'https://api.github.com'
 
-function headers(token) {
+function headers(token: string): Record<string, string> {
   return {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',
@@ -47,29 +43,28 @@ function headers(token) {
   }
 }
 
-/** 验证 Token 是否有效，返回用户信息 */
-export async function verifyToken(token) {
+export async function verifyToken(token: string): Promise<unknown> {
   const res = await fetch(`${API}/user`, { headers: headers(token) })
   if (!res.ok) throw new Error(`Token 校验失败（${res.status}）`)
   return res.json()
 }
 
-/** 从 Gist 拉取数据；返回 null 表示未配置或 Gist 中还没有数据文件 */
-export async function pullRemote() {
+export async function pullRemote(): Promise<AppData | null> {
   const { token, gistId } = getSettings()
   if (!token || !gistId) return null
   const res = await fetch(`${API}/gists/${gistId}`, { headers: headers(token) })
   if (!res.ok) throw new Error(`拉取失败（${res.status}）`)
-  const gist = await res.json()
+  const gist = (await res.json()) as {
+    files?: Record<string, { content?: string }>
+  }
   const file = gist.files?.[APP.gistFile]
   if (!file?.content) return null
-  return JSON.parse(file.content)
+  return JSON.parse(file.content) as AppData
 }
 
-/**
- * 写回 Gist。没有 gistId 时自动创建私有 Gist 并把 id 存回设置。
- */
-export async function pushRemote(data) {
+export async function pushRemote(
+  data: AppData,
+): Promise<{ ok?: true; skipped?: true; gistId?: string }> {
   const { token, gistId } = getSettings()
   if (!token) return { skipped: true }
 
@@ -94,7 +89,7 @@ export async function pushRemote(data) {
     body: JSON.stringify({ ...body, public: false }),
   })
   if (!res.ok) throw new Error(`创建 Gist 失败（${res.status}）`)
-  const gist = await res.json()
+  const gist = (await res.json()) as { id: string }
   saveSettings({ gistId: gist.id })
   return { ok: true, gistId: gist.id }
 }
