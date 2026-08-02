@@ -206,5 +206,41 @@ function restoreIngredients(data: AppData, deductLog: AppData['orders'][number][
   })
 }
 
+/**
+ * 数据迁移：将 seedData 中新增的食材/菜谱合并进已有数据。
+ * 按 name 去重，保留现有数据的数量和订单等状态不变。
+ */
+export function migrateData(existing: AppData): AppData {
+  const seed = seedData()
+  const next: AppData = structuredClone(existing)
+
+  // 合并食材：已有的按原样保留，缺少的按 seed 新增
+  seed.ingredients.forEach((seedIng) => {
+    const existingIng = next.ingredients.find((i) => i.name === seedIng.name)
+    if (!existingIng) {
+      next.ingredients.push({ ...seedIng })
+    }
+  })
+
+  // 合并菜谱：已有的按 name 跳过，缺少的按 seed 新增（ingredientId 需指向现有食材）
+  seed.recipes.forEach((seedRecipe) => {
+    if (next.recipes.some((r) => r.name === seedRecipe.name)) return
+    const remapped: Recipe = {
+      ...structuredClone(seedRecipe),
+      main: seedRecipe.main.map((item) => {
+        const ing = next.ingredients.find((i) => i.name === item.name)
+        return ing ? { ...item, ingredientId: ing.id } : item
+      }),
+      aux: seedRecipe.aux.map((item) => {
+        const ing = next.ingredients.find((i) => i.name === item.name)
+        return ing ? { ...item, ingredientId: ing.id } : item
+      }),
+    }
+    next.recipes.push(remapped)
+  })
+
+  return next
+}
+
 // 为方便 pages 模块调用，重新导出可能需要的辅助
 export type { DataMutator as _DataMutator }

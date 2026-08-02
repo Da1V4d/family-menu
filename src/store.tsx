@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { APP, USERS } from './config'
 import { getSettings, loadLocal, pullRemote, pushRemote, saveLocal } from './lib/storage'
-import { seedData } from './lib/data'
+import { migrateData, seedData } from './lib/data'
 import type { Account, AppData, SyncState } from './types'
 
 interface AppContextValue {
@@ -38,7 +38,13 @@ async function sha256(text: string): Promise<string> {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(() => loadLocal() || seedData())
+  const [data, setData] = useState<AppData>(() => {
+    const local = loadLocal()
+    if (!local) return seedData()
+    const migrated = migrateData(local)
+    saveLocal(migrated)
+    return migrated
+  })
   const [user, setUser] = useState<Account | null>(() => {
     try {
       const raw = localStorage.getItem(APP.sessionKey)
@@ -87,8 +93,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const remote = await pullRemote()
       if (remote) {
-        setData(remote)
-        saveLocal(remote)
+        const migrated = migrateData(remote)
+        setData(migrated)
+        saveLocal(migrated)
       }
       setSyncState('ok')
       setSyncMsg(remote ? '已拉取最新数据' : '云端暂无数据')
